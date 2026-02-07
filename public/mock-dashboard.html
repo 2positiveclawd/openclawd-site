@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1920">
+<title>OpenClawd Command Center</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+    background: #0a141e;
+    color: #e8f4fa;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 224px;
+    background: #0a141e;
+    border-right: 1px solid #163042;
+    padding: 24px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    color: #7a9bb0;
+    text-decoration: none;
+    transition: all 0.15s;
+  }
+  .nav-link:hover { color: #e8f4fa; background: #162636; }
+  .nav-link.active { background: #1e3a4f; color: #e8f4fa; }
+  .nav-icon { width: 18px; height: 18px; opacity: 0.7; }
+  .nav-link.active .nav-icon { opacity: 1; }
+
+  /* Top bar */
+  .topbar {
+    height: 56px;
+    background: #0f1f2e;
+    border-bottom: 1px solid #1e3a4f;
+    display: flex;
+    align-items: center;
+    padding: 0 20px;
+    gap: 16px;
+  }
+  .logo-box {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #00d4aa, #22d3ee, #0ea5e9);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; color: #0a141e;
+  }
+  .logo-text { font-weight: 700; font-size: 16px; margin-left: 4px; }
+  .logo-badge {
+    font-size: 10px; font-weight: 700;
+    background: #22d3ee20; color: #22d3ee;
+    padding: 2px 8px; border-radius: 6px; margin-left: 8px;
+    letter-spacing: 0.05em;
+  }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+  .status-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #7a9bb0;
+    background: #162636; border: 1px solid #163042;
+    padding: 4px 10px; border-radius: 8px;
+  }
+  .pulse-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #10b981;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* Main content */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .content { flex: 1; padding: 20px; overflow-y: auto; background: #0a141e; }
+
+  /* Filter bar */
+  .filters {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 16px;
+  }
+  .filter-group {
+    display: flex; background: #0f1f2e; border: 1px solid #163042;
+    border-radius: 10px; overflow: hidden;
+  }
+  .filter-btn {
+    padding: 6px 14px; font-size: 12px; color: #7a9bb0;
+    border: none; background: none; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .filter-btn:hover { color: #e8f4fa; }
+  .filter-btn.active { background: #1e3a4f; color: #e8f4fa; }
+  .filter-spacer { flex: 1; }
+  .live-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 10px; font-size: 12px;
+    background: #22d3ee15; border: 1px solid #22d3ee30; color: #22d3ee;
+  }
+
+  /* Stats bar */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr);
+    gap: 12px; margin-bottom: 20px;
+  }
+  .stat-card {
+    background: #0f1f2e; border: 1px solid #1e3a4f;
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .stat-label {
+    font-size: 11px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: #4a6a80; margin-bottom: 4px;
+  }
+  .stat-value { font-size: 22px; font-weight: 700; }
+  .stat-dot {
+    display: inline-block; width: 7px; height: 7px;
+    border-radius: 50%; margin-right: 6px; vertical-align: middle;
+  }
+
+  /* Kanban */
+  .kanban {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 12px; min-height: 500px;
+  }
+  .column {
+    border-radius: 12px; border: 1px solid #1e3a4f50;
+    padding: 10px; min-height: 200px;
+  }
+  .col-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px; padding: 0 4px;
+  }
+  .col-label { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .col-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .col-count {
+    font-size: 11px; color: #4a6a80;
+    background: #0a141e; border: 1px solid #1e3a4f;
+    padding: 1px 8px; border-radius: 10px;
+  }
+  .col-backlog { background: #7a9bb010; }
+  .col-active { background: #22d3ee08; }
+  .col-review { background: #8b5cf608; }
+  .col-done { background: #10b98108; }
+  .col-failed { background: #ef444408; }
+
+  /* Mission cards */
+  .card {
+    background: #0a141e; border: 1px solid #1e3a4f;
+    border-radius: 10px; padding: 12px; margin-bottom: 8px;
+    transition: border-color 0.15s;
+  }
+  .card:hover { border-color: #2a5a7a; }
+  .card-active { border-left: 2px solid #22d3ee; }
+  .card-failed { border-left: 2px solid #ef4444; }
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .card-meta {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #4a6a80; font-family: monospace;
+  }
+  .card-type-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .card-time { font-size: 11px; color: #4a6a80; }
+  .card-title {
+    font-size: 13px; font-weight: 500; color: #c4dde8;
+    line-height: 1.4; margin-bottom: 8px;
+    display: -webkit-box; -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .progress-bar {
+    height: 5px; border-radius: 4px; background: #1e3a4f;
+    overflow: hidden; margin-bottom: 6px;
+  }
+  .progress-fill { height: 100%; border-radius: 4px; }
+  .card-stats {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 11px; color: #4a6a80;
+  }
+  .card-stats .sep { color: #1e3a4f; }
+  .score {
+    font-size: 11px; font-weight: 600; margin-left: auto;
+  }
+  .priority {
+    font-size: 9px; text-transform: uppercase; font-weight: 700;
+    padding: 1px 6px; border-radius: 4px; letter-spacing: 0.05em;
+    margin-left: auto;
+  }
+  .pri-high { background: #fb923c20; color: #fb923c; }
+  .pri-medium { background: #22d3ee20; color: #22d3ee; }
+  .pri-low { background: #4a6a8020; color: #4a6a80; }
+
+  /* Activity feed */
+  .activity {
+    margin-top: 16px; background: #0f1f2e;
+    border: 1px solid #1e3a4f; border-radius: 12px;
+    overflow: hidden;
+  }
+  .activity-header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 12px 16px; font-size: 13px; color: #7a9bb0;
+    border-bottom: 1px solid #163042;
+  }
+  .activity-row {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 16px; border-bottom: 1px solid #16304220;
+  }
+  .activity-row:last-child { border-bottom: none; }
+  .activity-icon {
+    width: 28px; height: 28px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 12px;
+  }
+  .activity-content { flex: 1; }
+  .activity-agent { font-size: 12px; font-weight: 600; color: #e8f4fa; }
+  .activity-type { font-size: 11px; color: #4a6a80; }
+  .activity-msg { font-size: 11px; color: #7a9bb0; margin-top: 2px; }
+  .activity-time { font-size: 11px; color: #4a6a80; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div style="display:flex;align-items:center;gap:10px;padding:0 8px 20px;">
+    <div class="logo-box">O</div>
+    <span class="logo-text">OpenClawd</span>
+  </div>
+  <a class="nav-link" href="#">
+    <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Home
+  </a>
+  <a class="nav-link active" href="#">
+    <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M12 2l9.5 5.5v11L12 24l-9.5-5.5v-11z"/></svg>
+    Command
+  </a>
+  <a class="nav-link" href="#">
+    <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    Live
+  </a>
+  <a class="nav-link" href="#">
+    <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Agents
+  </a>
+  <a class="nav-link" href="#">
+    <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+    Analytics
+  </a>
+  <a class="nav-link" href="#">
+    <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Automation
+  </a>
+  <a class="nav-link" href="#">
+    <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    System
+  </a>
+</aside>
+
+<div class="main">
+  <!-- Top bar -->
+  <header class="topbar">
+    <span style="font-size:14px;font-weight:600;color:#7a9bb0;">Command Center</span>
+    <div class="topbar-right">
+      <div class="status-badge">
+        <div class="pulse-dot"></div>
+        Local
+      </div>
+    </div>
+  </header>
+
+  <div class="content">
+    <!-- Filters -->
+    <div class="filters">
+      <div class="filter-group">
+        <button class="filter-btn active">All</button>
+        <button class="filter-btn">Goal</button>
+        <button class="filter-btn">Plan</button>
+        <button class="filter-btn">Research</button>
+      </div>
+      <div class="filter-group">
+        <button class="filter-btn">1d</button>
+        <button class="filter-btn">3d</button>
+        <button class="filter-btn active">7d</button>
+        <button class="filter-btn">14d</button>
+        <button class="filter-btn">30d</button>
+      </div>
+      <div class="filter-spacer"></div>
+      <div class="live-btn"><div class="pulse-dot" style="background:#22d3ee;"></div> Live</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total</div>
+        <div class="stat-value" style="color:#e8f4fa;">14</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="stat-dot" style="background:#22d3ee;"></span>Active</div>
+        <div class="stat-value" style="color:#22d3ee;">3</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="stat-dot" style="background:#8b5cf6;"></span>Review</div>
+        <div class="stat-value" style="color:#8b5cf6;">2</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="stat-dot" style="background:#10b981;"></span>Done</div>
+        <div class="stat-value" style="color:#10b981;">7</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label"><span class="stat-dot" style="background:#ef4444;"></span>Failed</div>
+        <div class="stat-value" style="color:#ef4444;">1</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Tokens</div>
+        <div class="stat-value" style="color:#e8f4fa;">2.4M</div>
+      </div>
+    </div>
+
+    <!-- Kanban -->
+    <div class="kanban">
+      <!-- Backlog -->
+      <div class="column col-backlog">
+        <div class="col-header">
+          <div class="col-label"><div class="col-dot" style="background:#7a9bb0;"></div><span style="color:#7a9bb0;">Backlog</span></div>
+          <span class="col-count">1</span>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#0ea5e9;"></div>f92a1c3b<span style="color:#4a6a80;">planner</span></div>
+            <span class="card-time">1h</span>
+          </div>
+          <div class="card-title">Refactor authentication middleware for session management</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:0%;background:#0ea5e9;"></div></div>
+          <div class="card-stats">
+            <span>Queued</span>
+            <span class="priority pri-medium">MEDIUM</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active -->
+      <div class="column col-active">
+        <div class="col-header">
+          <div class="col-label"><div class="col-dot" style="background:#22d3ee;"></div><span style="color:#22d3ee;">Active</span></div>
+          <span class="col-count">3</span>
+        </div>
+        <div class="card card-active">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#00d4aa;"></div>a7e4b21d<span style="color:#4a6a80;">executor</span></div>
+            <span class="card-time">12m</span>
+          </div>
+          <div class="card-title">Build landing page with pricing section and feature grid</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:62%;background:#00d4aa;"></div></div>
+          <div class="card-stats">
+            <span>4m 32s</span><span class="sep">&middot;</span><span>45K tok</span><span class="sep">&middot;</span><span>iter 8/20</span>
+            <span class="score" style="color:#00d4aa;">62</span>
+          </div>
+        </div>
+        <div class="card card-active">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#0ea5e9;"></div>c3f89e12<span style="color:#4a6a80;">executor</span></div>
+            <span class="card-time">8m</span>
+          </div>
+          <div class="card-title">Add webhook integration for Slack notifications on goal completion</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:35%;background:#0ea5e9;"></div></div>
+          <div class="card-stats">
+            <span>2m 15s</span><span class="sep">&middot;</span><span>22K tok</span><span class="sep">&middot;</span><span>3/7 tasks</span>
+            <span class="priority pri-high">HIGH</span>
+          </div>
+        </div>
+        <div class="card card-active">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#22d3ee;"></div>d1a42f87<span style="color:#4a6a80;">researcher</span></div>
+            <span class="card-time">3m</span>
+          </div>
+          <div class="card-title">Research competitor pricing models for SaaS extensions</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:20%;background:#22d3ee;"></div></div>
+          <div class="card-stats">
+            <span>1m 08s</span><span class="sep">&middot;</span><span>8K tok</span><span class="sep">&middot;</span><span>round 2/5</span>
+            <span class="priority pri-medium">MEDIUM</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Review -->
+      <div class="column col-review">
+        <div class="col-header">
+          <div class="col-label"><div class="col-dot" style="background:#8b5cf6;"></div><span style="color:#8b5cf6;">Review</span></div>
+          <span class="col-count">2</span>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#00d4aa;"></div>b5c2e891<span style="color:#4a6a80;">main</span></div>
+            <span class="card-time">28m</span>
+          </div>
+          <div class="card-title">Generate weekly analytics report with cost breakdown per agent</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:88%;background:#00d4aa;"></div></div>
+          <div class="card-stats">
+            <span>12m 41s</span><span class="sep">&middot;</span><span>128K tok</span><span class="sep">&middot;</span><span>iter 14/20</span>
+            <span class="score" style="color:#00d4aa;">88</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#0ea5e9;"></div>e8f1a43c<span style="color:#4a6a80;">executor</span></div>
+            <span class="card-time">45m</span>
+          </div>
+          <div class="card-title">Set up automated deployment pipeline with health checks</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:92%;background:#0ea5e9;"></div></div>
+          <div class="card-stats">
+            <span>18m 03s</span><span class="sep">&middot;</span><span>156K tok</span><span class="sep">&middot;</span><span>6/7 tasks</span>
+            <span class="score" style="color:#10b981;">92</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Done -->
+      <div class="column col-done">
+        <div class="col-header">
+          <div class="col-label"><div class="col-dot" style="background:#10b981;"></div><span style="color:#10b981;">Done</span></div>
+          <span class="col-count">7</span>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#00d4aa;"></div>1a4e7c92<span style="color:#4a6a80;">main</span></div>
+            <span class="card-time">2h</span>
+          </div>
+          <div class="card-title">Implement user onboarding flow with guided setup wizard</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#10b981;"></div></div>
+          <div class="card-stats">
+            <span>8m 12s</span><span class="sep">&middot;</span><span>92K tok</span>
+            <span class="score" style="color:#10b981;">97</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#0ea5e9;"></div>7b2d9f48<span style="color:#4a6a80;">executor</span></div>
+            <span class="card-time">3h</span>
+          </div>
+          <div class="card-title">Create REST API documentation with OpenAPI spec</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#10b981;"></div></div>
+          <div class="card-stats">
+            <span>15m 44s</span><span class="sep">&middot;</span><span>187K tok</span>
+            <span class="score" style="color:#10b981;">95</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#22d3ee;"></div>4c89ab31<span style="color:#4a6a80;">researcher</span></div>
+            <span class="card-time">5h</span>
+          </div>
+          <div class="card-title">Market analysis: self-hosted AI agent platforms Q1 2026</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#10b981;"></div></div>
+          <div class="card-stats">
+            <span>6m 22s</span><span class="sep">&middot;</span><span>74K tok</span>
+            <span class="score" style="color:#10b981;">91</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#00d4aa;"></div>82e1d5fa<span style="color:#4a6a80;">main</span></div>
+            <span class="card-time">6h</span>
+          </div>
+          <div class="card-title">Migrate database schema with zero-downtime rollback support</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%;background:#10b981;"></div></div>
+          <div class="card-stats">
+            <span>22m 18s</span><span class="sep">&middot;</span><span>241K tok</span>
+            <span class="score" style="color:#10b981;">94</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Failed -->
+      <div class="column col-failed">
+        <div class="col-header">
+          <div class="col-label"><div class="col-dot" style="background:#ef4444;"></div><span style="color:#ef4444;">Failed</span></div>
+          <span class="col-count">1</span>
+        </div>
+        <div class="card card-failed">
+          <div class="card-header">
+            <div class="card-meta"><div class="card-type-dot" style="background:#00d4aa;"></div>9f3b7e24<span style="color:#4a6a80;">executor</span></div>
+            <span class="card-time">1d</span>
+          </div>
+          <div class="card-title">Deploy preview environment to staging cluster</div>
+          <div class="progress-bar"><div class="progress-fill" style="width:41%;background:#ef4444;"></div></div>
+          <div class="card-stats">
+            <span>Budget exceeded</span>
+            <span class="score" style="color:#ef4444;">41</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Activity feed -->
+    <div class="activity">
+      <div class="activity-header">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Activity Feed
+        <span style="font-size:11px;background:#1e3a4f;padding:1px 8px;border-radius:6px;margin-left:4px;">8</span>
+      </div>
+      <div class="activity-row">
+        <div class="activity-icon" style="background:#00d4aa15;color:#00d4aa;">&#9679;</div>
+        <div class="activity-content">
+          <div class="activity-agent">executor</div>
+          <div class="activity-type">goal iteration</div>
+          <div class="activity-msg">Completed iteration 8 — score improved to 62 (+7)</div>
+        </div>
+        <div class="activity-time">2m ago</div>
+      </div>
+      <div class="activity-row">
+        <div class="activity-icon" style="background:#0ea5e915;color:#0ea5e9;">&#9679;</div>
+        <div class="activity-content">
+          <div class="activity-agent">executor</div>
+          <div class="activity-type">plan dispatch</div>
+          <div class="activity-msg">Dispatched 3 parallel workers for webhook integration</div>
+        </div>
+        <div class="activity-time">8m ago</div>
+      </div>
+      <div class="activity-row">
+        <div class="activity-icon" style="background:#22d3ee15;color:#22d3ee;">&#9679;</div>
+        <div class="activity-content">
+          <div class="activity-agent">researcher</div>
+          <div class="activity-type">research round</div>
+          <div class="activity-msg">Started round 2 — analyzing pricing strategies</div>
+        </div>
+        <div class="activity-time">14m ago</div>
+      </div>
+      <div class="activity-row">
+        <div class="activity-icon" style="background:#10b98115;color:#10b981;">&#9679;</div>
+        <div class="activity-content">
+          <div class="activity-agent">main</div>
+          <div class="activity-type">goal complete</div>
+          <div class="activity-msg">Analytics report goal completed — score 88, budget 64% used</div>
+        </div>
+        <div class="activity-time">28m ago</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
